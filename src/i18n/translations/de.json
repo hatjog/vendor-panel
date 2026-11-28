@@ -2796,5 +2796,13 @@
     "minutes_other": "Minuten",
     "seconds_one": "Zweite",
     "seconds_other": "Sekunden"
+  },
+  "voucher": {
+    "redeem": {
+      "refused": {
+        "market_context_required": "Ihrem Salon ist kein Markt zugewiesen, daher kann der Gutschein nicht eingelöst werden. Führen Sie die Leistung nicht durch — wenden Sie sich an den Support.",
+        "vendor_not_mapped": "Dieses Verkäuferkonto ist mit keinem GP-Salon verknüpft, daher kann der Gutschein nicht eingelöst werden. Wenden Sie sich an den Support."
+      }
+    }
   }
 }

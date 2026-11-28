@@ -42,6 +42,28 @@ export type PanelRefusal =
   | { axis: "voucher"; reason: RefusalReason }
   | { axis: "entitlement"; reason: EntitlementRefusalReason }
   | { axis: "unknown"; reason: string }
+  | { axis: "seller_context"; reason: SellerContextRefusalCode }
+
+/**
+ * v1.17.0 Story 5.3 (FR-42, AD-66, KU-66.4): odmowy KONTEKSTU SPRZEDAWCY.
+ * Backend odpowiada nimi bez maszynowego `reason` — niosą sam `code`
+ * (`lib/vendor-seller-market-context.ts`, `lib/vendor-seller-context.ts`).
+ * Bez tej osi panel zwijał je do ogólnego „spróbuj ponownie”, choć ponowienie
+ * nic nie zmieni: salon bez rynku albo bez powiązania nie zrealizuje vouchera.
+ */
+export const SELLER_CONTEXT_REFUSAL_I18N_KEYS = {
+  MARKET_CONTEXT_REQUIRED: "voucher.redeem.refused.market_context_required",
+  VENDOR_NOT_MAPPED: "voucher.redeem.refused.vendor_not_mapped",
+} as const
+
+export type SellerContextRefusalCode = keyof typeof SELLER_CONTEXT_REFUSAL_I18N_KEYS
+
+const SELLER_CONTEXT_FALLBACK: Record<SellerContextRefusalCode, string> = {
+  MARKET_CONTEXT_REQUIRED:
+    "Twój salon nie ma przypisanego rynku, więc nie można zrealizować vouchera. Nie wykonuj zabiegu — zgłoś to wsparciu.",
+  VENDOR_NOT_MAPPED:
+    "To konto sprzedawcy nie jest powiązane z salonem GP, więc nie można zrealizować vouchera. Zgłoś to wsparciu.",
+}
 
 /**
  * `null` = to nie jest odmowa z maszynowym powodem (błąd sieci, 5xx, odmowa
@@ -52,6 +74,17 @@ export function refusalFromError(
 ): { refusal: PanelRefusal; redemption: VoucherRedemptionFact | null } | null {
   if (!(error instanceof VoucherApiError)) return null
   const reason = error.reason
+  const code = error.code
+  if (
+    !reason &&
+    code &&
+    Object.prototype.hasOwnProperty.call(SELLER_CONTEXT_REFUSAL_I18N_KEYS, code)
+  ) {
+    return {
+      refusal: { axis: "seller_context", reason: code as SellerContextRefusalCode },
+      redemption: null,
+    }
+  }
   if (!reason) return null
   const redemption = error.redemption
   if (Object.prototype.hasOwnProperty.call(REDEEM_REFUSAL_I18N_KEYS, reason)) {
@@ -141,6 +174,13 @@ export function buildRefusalSentence(
 ): string {
   if (refusal.axis === "unknown") {
     return safeTranslate(t, "voucher.redeem.refused.unknown", UNKNOWN_REFUSAL_FALLBACK)
+  }
+  if (refusal.axis === "seller_context") {
+    return safeTranslate(
+      t,
+      SELLER_CONTEXT_REFUSAL_I18N_KEYS[refusal.reason],
+      SELLER_CONTEXT_FALLBACK[refusal.reason],
+    )
   }
   if (refusal.axis === "entitlement") {
     return safeTranslate(

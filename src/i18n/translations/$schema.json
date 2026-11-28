@@ -209,6 +209,12 @@
                 },
                 "unknown": {
                   "type": "string"
+                },
+                "market_context_required": {
+                  "type": "string"
+                },
+                "vendor_not_mapped": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -222,7 +228,9 @@
                 "already_redeemed_detail",
                 "already_redeemed_when",
                 "redeemed_by_own_seller",
-                "unknown"
+                "unknown",
+                "market_context_required",
+                "vendor_not_mapped"
               ],
               "additionalProperties": false
             },
