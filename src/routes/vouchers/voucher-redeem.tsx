@@ -178,6 +178,7 @@ type LookupState =
   | { kind: "found"; voucher: VendorVoucherView; trail?: RedemptionTrailEntry[] } // Story 5.7 AC1: ślad realizacji
   | { kind: "not_found" }
   | { kind: "error"; messageKey: LookupErrorKey }
+  | { kind: "refused"; refusal: PanelRefusal }
 
 type RedeemState =
   | { kind: "idle" }
@@ -420,6 +421,11 @@ export const VoucherRedeem = () => {
         setLookup({ kind: "not_found" })
       }
     } catch (err) {
+      const refused = refusalFromError(err)
+      if (refused?.refusal.axis === "seller_context") {
+        setLookup({ kind: "refused", refusal: refused.refusal })
+        return
+      }
       const status = (err as { status?: number })?.status
       if (status === 404) {
         setLookup({ kind: "not_found" })
@@ -578,6 +584,17 @@ export const VoucherRedeem = () => {
       {lookup.kind === "error" && (
         <p role="alert" className="mt-2 text-sm text-red-700">
           {t(lookup.messageKey)}
+        </p>
+      )}
+
+      {lookup.kind === "refused" && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {buildRefusalSentence(
+            t as unknown as (key: string, options?: Record<string, unknown>) => unknown,
+            (iso) => formatWhen(iso, i18n.language),
+            lookup.refusal,
+            null,
+          )}
         </p>
       )}
 
