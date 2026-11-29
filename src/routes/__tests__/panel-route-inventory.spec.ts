@@ -44,7 +44,7 @@ import { SettingsExtensions } from '../../providers/router-provider/settings-ext
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PANEL_ROOT = path.resolve(HERE, '../../..');
 const SUPER_ROOT = path.resolve(PANEL_ROOT, '../..');
-const RELEASE = 'v1.16.0';
+const RELEASE = process.env.GP_PANEL_INVENTORY_RELEASE ?? 'v1.16.0';
 const EVIDENCE_DIR =
   process.env.GP_PANEL_INVENTORY_EVIDENCE_DIR ??
   path.join(
