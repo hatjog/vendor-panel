@@ -74,7 +74,10 @@ export function refusalFromError(
 ): { refusal: PanelRefusal; redemption: VoucherRedemptionFact | null } | null {
   if (!(error instanceof VoucherApiError)) return null
   const reason = error.reason
-  const code = error.code
+  // The /vendor carrier refuses before the route using its own market code.
+  const code = error.status === 409 && error.code === "GP_VENDOR_MARKET_CONTEXT_REQUIRED"
+    ? "MARKET_CONTEXT_REQUIRED"
+    : error.code
   if (
     !reason &&
     code &&

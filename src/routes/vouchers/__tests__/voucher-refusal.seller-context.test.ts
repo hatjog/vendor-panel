@@ -60,3 +60,26 @@ describe("Story 5.3 — odmowa kontekstu sprzedawcy w panelu (KU-66.4)", () => {
     }
   }
 })
+
+describe("Odmowa nośnika rynku /vendor", () => {
+  it.each([403, 500])("status %s nie jest odmową 409 nośnika rynku", (status) => {
+    expect(refusalFromError(new VoucherApiError(status, "GP_VENDOR_MARKET_CONTEXT_REQUIRED", null, "error"))).toBeNull()
+  })
+  for (const lng of Object.keys(EXPECTED)) {
+    it("GP_VENDOR_MARKET_CONTEXT_REQUIRED używa tłumaczenia rynku w " + lng, async () => {
+      const result = refusalFromError(new VoucherApiError(409, "GP_VENDOR_MARKET_CONTEXT_REQUIRED", null, "no market"))
+      expect(result?.refusal).toEqual({ axis: "seller_context", reason: "MARKET_CONTEXT_REQUIRED" })
+      const i18n = await createTestI18n(lng)
+      const key = "voucher.redeem.refused.market_context_required"
+      // A distinct resource proves even Polish uses i18n rather than the fallback.
+      const original = i18n.getResource(lng, "translation", key)
+      try {
+        i18n.addResource(lng, "translation", key, "translated-" + lng)
+        expect(buildRefusalSentence((k, o) => i18n.t(k, o as never), (iso) => iso, result!.refusal, null))
+          .toBe("translated-" + lng)
+      } finally {
+        i18n.addResource(lng, "translation", key, original)
+      }
+    })
+  }
+})

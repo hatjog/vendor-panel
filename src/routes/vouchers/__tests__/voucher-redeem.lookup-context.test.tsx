@@ -21,6 +21,7 @@ afterEach(() => {
 
 describe("Story 5.3 R-4 — odmowa kontekstu w pierwszym kroku ekranu", () => {
   it.each([
+    [409, "GP_VENDOR_MARKET_CONTEXT_REQUIRED", /Twój salon nie ma przypisanego rynku/],
     [409, "MARKET_CONTEXT_REQUIRED", /Twój salon nie ma przypisanego rynku/],
     [403, "VENDOR_NOT_MAPPED", /To konto sprzedawcy nie jest powiązane z salonem GP/],
   ] as const)("lookup %s %s pokazuje nazwaną odmowę", async (status, code, sentence) => {
