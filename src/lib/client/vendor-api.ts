@@ -11,6 +11,7 @@ import type {
 } from '../../types/products';
 import type { VendorPromotionRuleValueParams } from '../../types/promotion';
 import { fetchQuery } from './client';
+import { PanelResponseError } from './response-class';
 
 /**
  * Curated thin typed client for `/vendor/*` (ADR-155 decision 1, v1.17.0
@@ -44,21 +45,38 @@ type VendorFetchOptions<TBody extends object = object, TQuery = unknown> = {
 // `body` is constrained to `object` so it serialises through `fetchQuery`
 // without unsafe widening; `query` is preserved as `TQuery` (caller-declared
 // typed params, e.g. `AdminProductListParams`) and only widened to
-// `fetchQuery`'s transport signature at the boundary. Result is narrowed to
-// `TResponse` declared by each caller; per review-fix waiver M-01 / L-03
-// (2026-05-27) the response narrowing is the boundary cost of the hand-rolled
-// client (ADR-155 boundary; curated route types, see decision 4).
-const vendorFetch = <TResponse, TBody extends object = object, TQuery = unknown>({
+// `fetchQuery`'s transport signature at the boundary.
+//
+// v1.17.0 Story 10.2 fix r2 (ADR-155 decision 4): the response is no longer
+// narrowed with a Promise type cast. Every vendor route
+// answers with a JSON object, so the payload is VALIDATED at runtime by
+// `isVendorPayload` (non-null, non-array object) and only then typed as the
+// caller's `TResponse`; anything else (a bare value, `null`, or the
+// `undefined` that `fetchQuery` returns after an expired-session redirect) is a
+// `PanelResponseError` of class `bad_format` instead of a silently mistyped value.
+export const isVendorPayload = <TResponse>(payload: unknown): payload is TResponse =>
+  typeof payload === 'object' && payload !== null && !Array.isArray(payload);
+
+const vendorFetch = async <TResponse, TBody extends object = object, TQuery = unknown>({
   method,
   path,
   body,
   query
-}: VendorFetchOptions<TBody, TQuery>) =>
-  fetchQuery(path, {
+}: VendorFetchOptions<TBody, TQuery>): Promise<TResponse> => {
+  const payload: unknown = await fetchQuery(path, {
     method,
     body,
     query: query as Record<string, string | number | object> | undefined
-  }) as Promise<TResponse>;
+  });
+  if (!isVendorPayload<TResponse>(payload)) {
+    throw new PanelResponseError({
+      status: 200,
+      responseClass: 'bad_format',
+      message: `${method} ${path}: odpowiedz backendu nie jest obiektem JSON`
+    });
+  }
+  return payload;
+};
 
 export type ProductVariantsListResponse = {
   variants: ExtendedAdminProductVariant[];
