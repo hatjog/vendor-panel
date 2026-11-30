@@ -10,9 +10,9 @@ import {
 
 import { importProductsQuery, sdk } from '../../lib/client';
 import {
-  mercurVendorClient,
+  vendorApi,
   type ProductVariantsListResponse
-} from '../../lib/mercur-vendor-client';
+} from '../../lib/client/vendor-api';
 import { queryClient } from '../../lib/query-client';
 import { queryKeysFactory } from '../../lib/query-key-factory';
 import {
@@ -45,7 +45,7 @@ export const useCreateProductOption = (
   return useMutation({
     // migrated via Story 8.3 (FR-Ga.2; pattern from Story 8.1 Golden PR)
     mutationFn: (payload: HttpTypes.AdminCreateProductOption) =>
-      mercurVendorClient.products.options.create(productId, payload),
+      vendorApi.products.options.create(productId, payload),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: optionsQueryKeys.lists()
@@ -66,7 +66,7 @@ export const useUpdateProductOption = (
 ) => {
   return useMutation({
     mutationFn: (payload: HttpTypes.AdminUpdateProductOption) =>
-      mercurVendorClient.products.options.update(productId, optionId, payload),
+      vendorApi.products.options.update(productId, optionId, payload),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: optionsQueryKeys.lists()
@@ -90,7 +90,7 @@ export const useDeleteProductOption = (
   options?: UseMutationOptions<any, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.products.options.delete(productId, optionId),
+    mutationFn: () => vendorApi.products.options.delete(productId, optionId),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: optionsQueryKeys.lists()
@@ -124,7 +124,7 @@ export const useProductVariant = (
 ) => {
   const { data, ...rest } = useQuery({
     queryFn: async () => {
-      const { product } = await mercurVendorClient.products.retrieve(productId, {
+      const { product } = await vendorApi.products.retrieve(productId, {
         fields: '*variants,*variants.inventory,*variants.inventory.location_levels'
       });
 
@@ -151,7 +151,7 @@ export const useProductVariants = (
 ) => {
   const { data, ...rest } = useQuery({
     queryFn: async () => {
-      return await mercurVendorClient.products.variants.list(productId, query);
+      return await vendorApi.products.variants.list(productId, query);
     },
     queryKey: variantsQueryKeys.list({
       productId,
@@ -169,7 +169,7 @@ export const useCreateProductVariant = (
 ) => {
   return useMutation({
     mutationFn: (payload: HttpTypes.AdminCreateProductVariant) =>
-      mercurVendorClient.products.variants.create(productId, payload),
+      vendorApi.products.variants.create(productId, payload),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.lists()
@@ -190,7 +190,7 @@ export const useUpdateProductVariant = (
 ) => {
   return useMutation({
     mutationFn: (body: HttpTypes.AdminUpdateProductVariant) =>
-      mercurVendorClient.products.variants.update(productId, variantId, body),
+      vendorApi.products.variants.update(productId, variantId, body),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.lists()
@@ -217,7 +217,7 @@ export const useUpdateProductVariantsBatch = (
     mutationFn: async (variants: Array<{ id: string; [key: string]: any }>) => {
       const promises = variants.map(variant => {
         const { id, ...updateData } = variant;
-        return mercurVendorClient.products.variants.update(productId, id, updateData);
+        return vendorApi.products.variants.update(productId, id, updateData);
       });
 
       return Promise.all(promises);
@@ -262,7 +262,7 @@ export const useDeleteVariant = (
   options?: UseMutationOptions<any, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.products.variants.delete(productId, variantId),
+    mutationFn: () => vendorApi.products.variants.delete(productId, variantId),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.lists()
@@ -290,7 +290,7 @@ export const useDeleteVariantLazy = (
 ) => {
   return useMutation({
     mutationFn: ({ variantId }) =>
-      mercurVendorClient.products.variants.delete(productId, variantId),
+      vendorApi.products.variants.delete(productId, variantId),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: variantsQueryKeys.lists()
@@ -310,7 +310,7 @@ export const useDeleteVariantLazy = (
 
 export const useProductAttributes = (id: string) => {
   const { data, ...rest } = useQuery<ProductAttributesResponse>({
-    queryFn: () => mercurVendorClient.products.applicableAttributes(id),
+    queryFn: () => vendorApi.products.applicableAttributes(id),
     queryKey: productAttributesQueryKey(id)
   });
 
@@ -332,7 +332,7 @@ export const useProduct = (
 ) => {
   const { data, ...rest } = useQuery({
     queryFn: async () => {
-      const response = await mercurVendorClient.products.retrieve(id, query);
+      const response = await vendorApi.products.retrieve(id, query);
 
       return {
         ...response,
@@ -362,7 +362,7 @@ export const useProducts = (
   >
 ) => {
   const { data, ...rest } = useQuery({
-    queryFn: () => mercurVendorClient.products.list(query),
+    queryFn: () => vendorApi.products.list(query),
     queryKey: productsQueryKeys.list(query),
     ...options
   });
@@ -374,7 +374,7 @@ export const useCreateProduct = (
   options?: UseMutationOptions<HttpTypes.AdminProductResponse, FetchError, any>
 ) => {
   return useMutation({
-    mutationFn: async payload => await mercurVendorClient.products.create(payload),
+    mutationFn: async payload => await vendorApi.products.create(payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.lists()
@@ -398,7 +398,7 @@ export const useUpdateProduct = (
 ) => {
   return useMutation({
     mutationFn: async payload => {
-      return mercurVendorClient.products.update(id, payload);
+      return vendorApi.products.update(id, payload);
     },
     onSuccess: async (data, variables, context) => {
       await queryClient.invalidateQueries({
@@ -422,7 +422,7 @@ export const useDeleteProduct = (
   options?: UseMutationOptions<HttpTypes.AdminProductDeleteResponse, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.products.delete(id),
+    mutationFn: () => vendorApi.products.delete(id),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.lists()
@@ -442,7 +442,7 @@ export const useBulkDeleteProducts = (
 ) => {
   return useMutation({
     mutationFn: async (productIds: string[]) => {
-      const deletePromises = productIds.map(id => mercurVendorClient.products.delete(id));
+      const deletePromises = productIds.map(id => vendorApi.products.delete(id));
       return Promise.all(deletePromises);
     },
     onSuccess: (data: any, variables: any, context: any) => {
@@ -471,7 +471,7 @@ export const useExportProducts = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.products.export(payload, query),
+    mutationFn: payload => vendorApi.products.export(payload, query),
     onSuccess: (data, variables, context) => {
       options?.onSuccess?.(data, variables, context);
     },

@@ -1,44 +1,34 @@
 import type { HttpTypes } from '@medusajs/types';
 
-import type { CustomerGroupListResponse } from '../types/customer-group';
-import type { ExtendedAdminOrderResponse, OrderCommission } from '../types/order';
-import type { InventoryItemLocationLevel } from '../types/inventory';
+import type { CustomerGroupListResponse } from '../../types/customer-group';
+import type { ExtendedAdminOrderResponse, OrderCommission } from '../../types/order';
+import type { InventoryItemLocationLevel } from '../../types/inventory';
 import type {
   ExtendedAdminProductListResponse,
   ExtendedAdminProductResponse,
   ExtendedAdminProductVariant,
   ProductAttributesResponse
-} from '../types/products';
-import type { VendorPromotionRuleValueParams } from '../types/promotion';
+} from '../../types/products';
+import type { VendorPromotionRuleValueParams } from '../../types/promotion';
 import { fetchQuery } from './client';
 
 /**
- * `@mercurjs/vendor@2.1.1` re-exported UI surface.
+ * Curated thin typed client for `/vendor/*` (ADR-155 decision 1, v1.17.0
+ * Story 10.2, FR-30, AD-74, DW-15-099).
  *
- * Story 8.3 ratified waiver (review-fix 2026-05-27 H-01/H-02):
- * `@mercurjs/vendor@2.1.1` publishes only React UI primitives
- * (`Notifications`, `TabbedForm`, `useTabbedForm`, `App`, `TabDefinition`);
- * upstream does not export a typed HTTP client. The typed transport surface
- * for `/vendor/*` lives below in `mercurVendorClient` and routes through the
- * existing `fetchQuery` auth transport (bearer + publishable key).
+ * Every vendor-panel hook that used to go through the interim ADR-131 facade
+ * now calls `vendorApi` from this module, which lives INSIDE the typed
+ * transport boundary (`src/lib/client/`) and routes every request through
+ * `fetchQuery` (bearer token + publishable key + optional `x-seller-id`).
+ * Each method names exactly one backend route, so the route inventory
+ * (`_grow/tools/validate_vendor_panel_route_inventory.py`) resolves every
+ * consumer to a literal `/vendor/*` path, and the sunset gate
+ * (`_grow/tools/validate_typed_client_sunset_blocking.py`) keeps the old
+ * facade from coming back.
  *
- * Re-exporting the genuine UI surface (NOT a single marker hook) keeps
- * value-level consumption of `@mercurjs/vendor` honest for FR-Ga.2 AC1 grep,
- * unblocks Epic 6 Story 6.4 `/security` page to import these primitives via
- * `@/lib/mercur-vendor-client` (single canonical re-export point), and is
- * tree-shakeable per consumer.
- *
- * Premise gap vs. architecture D-118 ("Path B Dual-SDK Completion") is
- * tracked as Deferred:architectural in story 8.3 Dev Agent Record →
- * D-118 reassess (Story 8.4 drift validator must accept the hand-rolled
- * facade pattern as canonical until upstream ships a typed vendor SDK).
+ * The `@mercurjs/vendor` UI re-exports the facade carried had zero consumers
+ * and were dropped with it.
  */
-export {
-  Notifications as MercurVendorNotifications,
-  TabbedForm as MercurVendorTabbedForm,
-  useTabbedForm as useMercurVendorTabbedForm
-} from '@mercurjs/vendor';
-export type { TabDefinition as MercurVendorTabDefinition } from '@mercurjs/vendor';
 
 type VendorQueryValue = string | number | boolean | string[] | object | null | undefined;
 
@@ -57,7 +47,7 @@ type VendorFetchOptions<TBody extends object = object, TQuery = unknown> = {
 // `fetchQuery`'s transport signature at the boundary. Result is narrowed to
 // `TResponse` declared by each caller; per review-fix waiver M-01 / L-03
 // (2026-05-27) the response narrowing is the boundary cost of the hand-rolled
-// facade until `@mercurjs/vendor` ships a typed HTTP client (H-02 deferral).
+// client (ADR-155 boundary; curated route types, see decision 4).
 const vendorFetch = <TResponse, TBody extends object = object, TQuery = unknown>({
   method,
   path,
@@ -82,14 +72,9 @@ type BatchRemovePromotionRulesReq = {
 };
 
 /**
- * Story 8.3 typed vendor client singleton.
- *
- * Replicates Story 8.1 Golden PR pattern while preserving the existing
- * vendor-panel auth transport (`fetchQuery`: bearer token + publishable key).
- * Epic 6 Story 6.4 must import this named singleton instead of creating
- * another vendor client instance.
+ * Typed `/vendor/*` client singleton: one method per backend route.
  */
-export const mercurVendorClient = {
+export const vendorApi = {
   products: {
     options: {
       create: (productId: string, payload: HttpTypes.AdminCreateProductOption) =>
@@ -452,7 +437,7 @@ export const mercurVendorClient = {
         ruleType: string,
         payload: HttpTypes.BatchUpdatePromotionRulesReq
       ) => {
-        const { rules } = await mercurVendorClient.promotions.rules(id, ruleType);
+        const { rules } = await vendorApi.promotions.rules(id, ruleType);
         const ruleIds = rules.map(rule => rule.id);
 
         await vendorFetch<HttpTypes.AdminPromotionResponse, { delete: string[] }>({

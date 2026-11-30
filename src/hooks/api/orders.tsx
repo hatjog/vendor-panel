@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 
 import { sdk } from '../../lib/client';
-import { mercurVendorClient } from '../../lib/mercur-vendor-client';
+import { vendorApi } from '../../lib/client/vendor-api';
 import { queryClient } from '../../lib/query-client';
 import { queryKeysFactory, TQueryKey } from '../../lib/query-key-factory';
 import { filterOrders } from '../../routes/orders/common/orderFiltering';
@@ -48,7 +48,7 @@ export const useOrder = (
 ) => {
   const { data, ...rest } = useQuery({
     // migrated via Story 8.3 (FR-Ga.2; pattern from Story 8.1 Golden PR)
-    queryFn: async () => mercurVendorClient.orders.retrieve(id, query),
+    queryFn: async () => vendorApi.orders.retrieve(id, query),
     queryKey: ordersQueryKeys.detail(id, query),
     ...options
   });
@@ -65,7 +65,7 @@ export const useOrderCommission = (
   >
 ) => {
   const { data, ...rest } = useQuery({
-    queryFn: async () => mercurVendorClient.orders.commission(id, query),
+    queryFn: async () => vendorApi.orders.commission(id, query),
     queryKey: ordersQueryKeys.detail(`${id}/commission`, query),
     ...options
   });
@@ -88,7 +88,7 @@ export const useOrderPreview = (
 ) => {
   const { data, ...rest } = useQuery({
     queryFn: async () =>
-      mercurVendorClient.orders.retrieve<HttpTypes.AdminOrderPreviewResponse>(id, query),
+      vendorApi.orders.retrieve<HttpTypes.AdminOrderPreviewResponse>(id, query),
     queryKey: ordersQueryKeys.preview(id),
     ...options
   });
@@ -110,7 +110,7 @@ export const useOrders = (
   filters?: any
 ) => {
   const { data, ...rest } = useQuery({
-    queryFn: () => mercurVendorClient.orders.list(query),
+    queryFn: () => vendorApi.orders.list(query),
     queryKey: ordersQueryKeys.list(query),
     ...options
   });
@@ -139,7 +139,7 @@ export const useOrderChanges = (
   >
 ) => {
   const { data, ...rest } = useQuery({
-    queryFn: async () => mercurVendorClient.orders.changes(id),
+    queryFn: async () => vendorApi.orders.changes(id),
     queryKey: ordersQueryKeys.changes(id),
     ...options
   });
@@ -162,7 +162,7 @@ export const useOrderLineItems = (
 ) => {
   const { data, ...rest } = useQuery({
     queryFn: async () =>
-      mercurVendorClient.orders.retrieve<HttpTypes.AdminOrderLineItemsListResponse>(id, query),
+      vendorApi.orders.retrieve<HttpTypes.AdminOrderLineItemsListResponse>(id, query),
     queryKey: ordersQueryKeys.lineItems(id),
     ...options
   });
@@ -180,7 +180,7 @@ export const useCreateOrderFulfillment = (
 ) => {
   return useMutation({
     mutationFn: (payload: HttpTypes.AdminCreateOrderFulfillment) =>
-      mercurVendorClient.orders.fulfillments.create(orderId, payload),
+      vendorApi.orders.fulfillments.create(orderId, payload),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: ordersQueryKeys.all
@@ -238,7 +238,7 @@ export const useCreateOrderShipment = (
 ) => {
   return useMutation({
     mutationFn: (payload: HttpTypes.AdminCreateOrderShipment) =>
-      mercurVendorClient.orders.fulfillments.createShipment(orderId, fulfillmentId, payload),
+      vendorApi.orders.fulfillments.createShipment(orderId, fulfillmentId, payload),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: ordersQueryKeys.all
@@ -261,7 +261,7 @@ export const useMarkOrderFulfillmentAsDelivered = (
 ) => {
   return useMutation({
     mutationFn: () =>
-      mercurVendorClient.orders.fulfillments.markAsDelivered(orderId, fulfillmentId),
+      vendorApi.orders.fulfillments.markAsDelivered(orderId, fulfillmentId),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: ordersQueryKeys.all
@@ -282,7 +282,7 @@ export const useCancelOrder = (
   options?: UseMutationOptions<HttpTypes.AdminOrderResponse, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.orders.cancel(orderId),
+    mutationFn: () => vendorApi.orders.cancel(orderId),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: ordersQueryKeys.detail(orderId)
@@ -307,7 +307,7 @@ export const useCompleteOrder = (
   options?: UseMutationOptions<HttpTypes.AdminOrderResponse, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.orders.complete(orderId),
+    mutationFn: () => vendorApi.orders.complete(orderId),
     onSuccess: (data: any, variables: any, context: any) => {
       queryClient.invalidateQueries({
         queryKey: ordersQueryKeys.detail(orderId)

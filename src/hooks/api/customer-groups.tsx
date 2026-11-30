@@ -8,7 +8,7 @@ import {
   UseQueryOptions
 } from '@tanstack/react-query';
 
-import { mercurVendorClient } from '../../lib/mercur-vendor-client';
+import { vendorApi } from '../../lib/client/vendor-api';
 import { queryClient } from '../../lib/query-client';
 import { queryKeysFactory } from '../../lib/query-key-factory';
 import { filterCustomerGroups } from '../../routes/orders/common/customerGroupFiltering';
@@ -34,7 +34,7 @@ export const useCustomerGroup = (
   const { data, ...rest } = useQuery({
     queryKey: customerGroupsQueryKeys.detail(id, query),
     // migrated via Story 8.3 (FR-Ga.2; pattern from Story 8.1 Golden PR)
-    queryFn: async () => mercurVendorClient.customerGroups.retrieve(id, query),
+    queryFn: async () => vendorApi.customerGroups.retrieve(id, query),
     ...options
   });
 
@@ -55,7 +55,7 @@ export const useCustomerGroups = (
   filters?: any
 ) => {
   const { data, ...rest } = useQuery({
-    queryFn: () => mercurVendorClient.customerGroups.list(),
+    queryFn: () => vendorApi.customerGroups.list(),
     queryKey: customerGroupsQueryKeys.list(query),
     ...options
   });
@@ -83,7 +83,7 @@ export const useCreateCustomerGroup = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.customerGroups.create(payload),
+    mutationFn: payload => vendorApi.customerGroups.create(payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists()
@@ -103,7 +103,7 @@ export const useUpdateCustomerGroup = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.customerGroups.update(id, payload),
+    mutationFn: payload => vendorApi.customerGroups.update(id, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists()
@@ -123,7 +123,7 @@ export const useDeleteCustomerGroup = (
   options?: UseMutationOptions<HttpTypes.AdminCustomerGroupDeleteResponse, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.customerGroups.delete(id),
+    mutationFn: () => vendorApi.customerGroups.delete(id),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists()
@@ -146,7 +146,7 @@ export const useDeleteCustomerGroupLazy = (
   >
 ) => {
   return useMutation({
-    mutationFn: ({ id }) => mercurVendorClient.customerGroups.delete(id),
+    mutationFn: ({ id }) => vendorApi.customerGroups.delete(id),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists()
@@ -170,7 +170,7 @@ export const useAddCustomersToGroup = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.customerGroups.customers.add(id, payload),
+    mutationFn: payload => vendorApi.customerGroups.customers.add(id, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists()
@@ -197,7 +197,7 @@ export const useRemoveCustomersFromGroup = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.customerGroups.customers.remove(id, payload),
+    mutationFn: payload => vendorApi.customerGroups.customers.remove(id, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: customerGroupsQueryKeys.lists()

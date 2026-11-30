@@ -44,7 +44,7 @@ import { SettingsExtensions } from '../../providers/router-provider/settings-ext
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PANEL_ROOT = path.resolve(HERE, '../../..');
 const SUPER_ROOT = path.resolve(PANEL_ROOT, '../..');
-const RELEASE = process.env.GP_PANEL_INVENTORY_RELEASE ?? 'v1.16.0';
+const RELEASE = process.env.GP_PANEL_INVENTORY_RELEASE ?? 'v1.17.0';
 const EVIDENCE_DIR =
   process.env.GP_PANEL_INVENTORY_EVIDENCE_DIR ??
   path.join(
@@ -495,7 +495,7 @@ const TRANSPORT_TOKENS: Record<string, RegExp> = {
   voucherFetch: /\bvoucherFetch\s*(<[^(]*>)?\s*\(/,
   vendorFetch: /\bvendorFetch\b/,
   sdk: /\bsdk\.(admin|store)\./,
-  mercurVendorClient: /\bmercurVendorClient\./,
+  vendorApi: /\bvendorApi\./,
   'fetch-absolute-backend': /(^|[^A-Za-z0-9_.$])fetch\s*\(/,
   'fetch-relative': /(^|[^A-Za-z0-9_.$])fetch\s*\(/
 };

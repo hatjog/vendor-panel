@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-query';
 
 import { sdk } from '../../lib/client';
-import { mercurVendorClient } from '../../lib/mercur-vendor-client';
+import { vendorApi } from '../../lib/client/vendor-api';
 import { queryClient } from '../../lib/query-client';
 import { queryKeysFactory } from '../../lib/query-key-factory';
 import type {
@@ -41,7 +41,7 @@ export const useInventoryItems = (
 ) => {
   const { data, ...rest } = useQuery({
     // migrated via Story 8.3 (FR-Ga.2; pattern from Story 8.1 Golden PR)
-    queryFn: () => mercurVendorClient.inventoryItems.list(query),
+    queryFn: () => vendorApi.inventoryItems.list(query),
     queryKey: inventoryItemsQueryKeys.list(query),
     ...options
   });
@@ -71,7 +71,7 @@ export const useInventoryItem = (
   >
 ) => {
   const { data, ...rest } = useQuery({
-    queryFn: () => mercurVendorClient.inventoryItems.retrieve(id, query),
+    queryFn: () => vendorApi.inventoryItems.retrieve(id, query),
     queryKey: inventoryItemsQueryKeys.detail(id, query),
     ...options
   });
@@ -109,7 +109,7 @@ export const useUpdateInventoryItem = (
 ) => {
   return useMutation({
     mutationFn: (payload: HttpTypes.AdminUpdateInventoryItem) =>
-      mercurVendorClient.inventoryItems.update(id, payload),
+      vendorApi.inventoryItems.update(id, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists()
@@ -128,7 +128,7 @@ export const useDeleteInventoryItem = (
   options?: UseMutationOptions<HttpTypes.AdminInventoryItemDeleteResponse, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.inventoryItems.delete(id),
+    mutationFn: () => vendorApi.inventoryItems.delete(id),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists()
@@ -149,7 +149,7 @@ export const useDeleteInventoryItemLevel = (
 ) => {
   return useMutation({
     mutationFn: () =>
-      mercurVendorClient.inventoryItems.locationLevels.delete(inventoryItemId, locationId),
+      vendorApi.inventoryItems.locationLevels.delete(inventoryItemId, locationId),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists()
@@ -182,7 +182,7 @@ export const useInventoryItemLevels = (
   >
 ) => {
   const { data, ...rest } = useQuery({
-    queryFn: () => mercurVendorClient.inventoryItems.locationLevels.list(inventoryItemId!, query),
+    queryFn: () => vendorApi.inventoryItems.locationLevels.list(inventoryItemId!, query),
     queryKey: inventoryItemLevelsQueryKeys.detail(inventoryItemId),
     ...options
   });
@@ -201,7 +201,7 @@ export const useUpdateInventoryLevel = (
 ) => {
   return useMutation({
     mutationFn: (payload: HttpTypes.AdminUpdateInventoryLevel) =>
-      mercurVendorClient.inventoryItems.locationLevels.update(inventoryItemId, locationId, payload),
+      vendorApi.inventoryItems.locationLevels.update(inventoryItemId, locationId, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists()
@@ -228,7 +228,7 @@ export const useBatchInventoryItemLocationLevels = (
 ) => {
   return useMutation({
     mutationFn: payload =>
-      mercurVendorClient.inventoryItems.locationLevels.batchForItem(inventoryItemId, payload),
+      vendorApi.inventoryItems.locationLevels.batchForItem(inventoryItemId, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.lists()
@@ -253,7 +253,7 @@ export const useBatchInventoryItemsLocationLevels = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.inventoryItems.locationLevels.batch(payload),
+    mutationFn: payload => vendorApi.inventoryItems.locationLevels.batch(payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: inventoryItemsQueryKeys.all
@@ -276,7 +276,7 @@ export const useMultipleInventoryItemLevels = (
     queries: inventoryItemIds.map(id => ({
       queryKey: inventoryItemLevelsQueryKeys.detail(id, query),
       queryFn: () =>
-        mercurVendorClient.inventoryItems.locationLevels.list(id, {
+        vendorApi.inventoryItems.locationLevels.list(id, {
           fields: '*stock_locations',
           ...query
         }),

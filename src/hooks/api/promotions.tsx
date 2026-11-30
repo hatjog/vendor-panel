@@ -8,7 +8,7 @@ import {
   UseQueryOptions
 } from '@tanstack/react-query';
 
-import { mercurVendorClient } from '../../lib/mercur-vendor-client';
+import { vendorApi } from '../../lib/client/vendor-api';
 import { queryClient } from '../../lib/query-client';
 import { queryKeysFactory } from '../../lib/query-key-factory';
 import { VendorPromotionRuleValueParams } from '../../types/promotion';
@@ -52,7 +52,7 @@ export const usePromotion = (
   const { data, ...rest } = useQuery({
     queryKey: promotionsQueryKeys.detail(id),
     // migrated via Story 8.3 (FR-Ga.2; pattern from Story 8.1 Golden PR)
-    queryFn: async () => mercurVendorClient.promotions.retrieve(id),
+    queryFn: async () => vendorApi.promotions.retrieve(id),
     ...options
   });
 
@@ -82,7 +82,7 @@ export const usePromotionRules = (
 
   const { data, ...rest } = useQuery({
     queryKey: promotionsQueryKeys.listRules(id, ruleType, query),
-    queryFn: async () => mercurVendorClient.promotions.rules(id, ruleType, query),
+    queryFn: async () => vendorApi.promotions.rules(id, ruleType, query),
     ...options
   });
 
@@ -103,7 +103,7 @@ export const usePromotions = (
 ) => {
   const { data, ...rest } = useQuery({
     queryKey: promotionsQueryKeys.list(query),
-    queryFn: async () => mercurVendorClient.promotions.list(query),
+    queryFn: async () => vendorApi.promotions.list(query),
     ...options
   });
 
@@ -125,7 +125,7 @@ export const usePromotionRuleAttributes = (
 ) => {
   const { data, ...rest } = useQuery({
     queryKey: promotionsQueryKeys.listRuleAttributes(ruleType, promotionType),
-    queryFn: async () => mercurVendorClient.promotions.ruleAttributes(ruleType, promotionType),
+    queryFn: async () => vendorApi.promotions.ruleAttributes(ruleType, promotionType),
     ...options
   });
 
@@ -148,7 +148,7 @@ export const usePromotionRuleValues = (
 ) => {
   const { data, ...rest } = useQuery({
     queryKey: promotionsQueryKeys.listRuleValues(ruleType, ruleValue, query || {}),
-    queryFn: async () => await mercurVendorClient.promotions.ruleValues(ruleType, ruleValue, query),
+    queryFn: async () => await vendorApi.promotions.ruleValues(ruleType, ruleValue, query),
     ...options
   });
 
@@ -160,7 +160,7 @@ export const useDeletePromotion = (
   options?: UseMutationOptions<HttpTypes.DeleteResponse<'promotion'>, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.promotions.delete(id),
+    mutationFn: () => vendorApi.promotions.delete(id),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: promotionsQueryKeys.lists()
@@ -183,7 +183,7 @@ export const useCreatePromotion = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.promotions.create(payload),
+    mutationFn: payload => vendorApi.promotions.create(payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: promotionsQueryKeys.lists()
@@ -206,7 +206,7 @@ export const useUpdatePromotion = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.promotions.update(id, payload),
+    mutationFn: payload => vendorApi.promotions.update(id, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: promotionsQueryKeys.all
@@ -229,7 +229,7 @@ export const useRemovePromotionFromCampaign = (
   options?: UseMutationOptions<HttpTypes.AdminPromotionResponse, FetchError, void>
 ) => {
   return useMutation({
-    mutationFn: () => mercurVendorClient.promotions.removeFromCampaign(promotionId),
+    mutationFn: () => vendorApi.promotions.removeFromCampaign(promotionId),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: promotionsQueryKeys.all
@@ -257,7 +257,7 @@ export const usePromotionAddRules = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.promotions.rulesBatch.add(id, ruleType, payload),
+    mutationFn: payload => vendorApi.promotions.rulesBatch.add(id, ruleType, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: promotionsQueryKeys.all
@@ -283,7 +283,7 @@ export const usePromotionRemoveRules = (
   >
 ) => {
   return useMutation({
-    mutationFn: payload => mercurVendorClient.promotions.rulesBatch.remove(id, ruleType, payload),
+    mutationFn: payload => vendorApi.promotions.rulesBatch.remove(id, ruleType, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: promotionsQueryKeys.all
@@ -306,7 +306,7 @@ export const usePromotionUpdateRules = (
 ) => {
   return useMutation({
     mutationFn: async payload =>
-      mercurVendorClient.promotions.rulesBatch.replace(id, ruleType, payload),
+      vendorApi.promotions.rulesBatch.replace(id, ruleType, payload),
     onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: promotionsQueryKeys.all
