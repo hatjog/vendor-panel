@@ -128,6 +128,14 @@ function classified(
 }
 
 describe("ProtectedRoute — klasa błędu useMe() (AC2)", () => {
+  it("marks the pending session so smoke cannot accept the spinner as a screen", () => {
+    Object.assign(meState, { seller: undefined, isPending: true, error: null })
+    renderAt()
+    expect(screen.getByTestId("protected-route-pending")).toBeTruthy()
+    expect(screen.queryByText("chroniony ekran")).toBeNull()
+    meState.isPending = false
+  })
+
   const cases: Array<[string, unknown, string]> = [
     [
       "bad_format (200 text/html)",

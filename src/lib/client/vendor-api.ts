@@ -1,7 +1,7 @@
 import type { HttpTypes } from '@medusajs/types';
 
 import type { CustomerGroupListResponse } from '../../types/customer-group';
-import type { ExtendedAdminOrderResponse, OrderCommission } from '../../types/order';
+import type { ExtendedAdminOrderResponse } from '../../types/order';
 import type { InventoryItemLocationLevel } from '../../types/inventory';
 import type {
   ExtendedAdminProductListResponse,
@@ -12,6 +12,7 @@ import type {
 import type { VendorPromotionRuleValueParams } from '../../types/promotion';
 import { fetchQuery } from './client';
 import { PanelResponseError } from './response-class';
+import { parseOrderCommissionResponse } from './order-commission-response';
 
 /**
  * Curated thin typed client for `/vendor/*` (ADR-155 decision 1, v1.17.0
@@ -47,13 +48,10 @@ type VendorFetchOptions<TBody extends object = object, TQuery = unknown> = {
 // typed params, e.g. `AdminProductListParams`) and only widened to
 // `fetchQuery`'s transport signature at the boundary.
 //
-// v1.17.0 Story 10.2 fix r2 (ADR-155 decision 4): the response is no longer
-// narrowed with a Promise type cast. Every vendor route
-// answers with a JSON object, so the payload is VALIDATED at runtime by
-// `isVendorPayload` (non-null, non-array object) and only then typed as the
-// caller's `TResponse`; anything else (a bare value, `null`, or the
-// `undefined` that `fetchQuery` returns after an expired-session redirect) is a
-// `PanelResponseError` of class `bad_format` instead of a silently mistyped value.
+// Object guard only: it DOES NOT validate TResponse. Generic narrowing is
+// still unchecked (ADR-155 decision 4 incomplete; DW-15-1373/1374).
+// Route schemas must parse unknown payloads and infer their response type,
+// as orders.commission does. The guard alone is not typed-client progress.
 export const isVendorPayload = <TResponse>(payload: unknown): payload is TResponse =>
   typeof payload === 'object' && payload !== null && !Array.isArray(payload);
 
@@ -322,12 +320,12 @@ export const vendorApi = {
         path: `/vendor/orders/${id}`,
         query
       }),
-    commission: (id: string, query?: VendorQuery) =>
-      vendorFetch<OrderCommission>({
+    commission: async (id: string, query?: VendorQuery) =>
+      parseOrderCommissionResponse(await vendorFetch<unknown>({
         method: 'GET',
         path: `/vendor/orders/${id}/commission`,
         query
-      }),
+      })),
     list: (query?: HttpTypes.AdminOrderFilters) =>
       vendorFetch<HttpTypes.AdminOrderListResponse>({
         method: 'GET',

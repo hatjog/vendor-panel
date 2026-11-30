@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 /**
- * v1.17.0 Story 10.2 fix r2 (ADR-155 decision 4): `vendorFetch` no longer
- * narrows the transport result with a Promise type cast. The payload is
- * validated at runtime; a non-object answer is a `bad_format` error instead of
- * a silently mistyped value.
+ * Guard obiektu to nadal niekontrolowane zawężenie TResponse.
+ * Tylko orders.commission ma w tej rundzie typ wyprowadzony ze schematu.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -31,7 +29,7 @@ describe("isVendorPayload", () => {
   })
 })
 
-describe("vendorApi transport (validated, not cast)", () => {
+describe("vendorApi transport (object guard only; full route schemas pending)", () => {
   it("returns the validated object and calls the literal route", async () => {
     fetchQueryMock.mockResolvedValue({ order: { id: "o_1" } })
 
@@ -55,4 +53,24 @@ describe("vendorApi transport (validated, not cast)", () => {
       expect((error as PanelResponseError).responseClass).toBe("bad_format")
     }
   )
+})
+
+describe("whole order commission route (schema-inferred response)", () => {
+  it("returns the response required by useOrderCommission", async () => {
+    const response = { commission: { commission_value: { amount: "12.50", currency_code: "pln" } } }
+    fetchQueryMock.mockResolvedValue(response)
+    expect(await vendorApi.orders.commission("o_1")).toEqual(response)
+    expect(fetchQueryMock).toHaveBeenCalledWith(
+      "/vendor/orders/o_1/commission", expect.objectContaining({ method: "GET" })
+    )
+  })
+
+  it.each([{}, { commission: 17 }, { commission: {} },
+    { commission: { commission_value: { amount: 12, currency_code: "pln" } } },
+    { commission: { commission_value: { amount: "NaN", currency_code: "pln" } } },
+    { commission: { commission_value: { amount: "12" } } },
+  ])("rejects malformed commission %j through the public client", async payload => {
+    fetchQueryMock.mockResolvedValue(payload)
+    await expect(vendorApi.orders.commission("o_1")).rejects.toMatchObject({ responseClass: "bad_format" })
+  })
 })

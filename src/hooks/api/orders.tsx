@@ -13,7 +13,8 @@ import { vendorApi } from '../../lib/client/vendor-api';
 import { queryClient } from '../../lib/query-client';
 import { queryKeysFactory, TQueryKey } from '../../lib/query-key-factory';
 import { filterOrders } from '../../routes/orders/common/orderFiltering';
-import { ExtendedAdminOrderResponse, OrderCommission } from '../../types/order';
+import { ExtendedAdminOrderResponse } from '../../types/order';
+import type { OrderCommissionResponse } from '../../lib/client/order-commission-response';
 import { inventoryItemsQueryKeys } from './inventory';
 import { reservationItemsQueryKeys } from './reservations';
 
@@ -60,7 +61,7 @@ export const useOrderCommission = (
   id: string,
   query?: Record<string, any>,
   options?: Omit<
-    UseQueryOptions<OrderCommission, FetchError, OrderCommission, QueryKey>,
+    UseQueryOptions<OrderCommissionResponse, FetchError, OrderCommissionResponse, QueryKey>,
     'queryFn' | 'queryKey'
   >
 ) => {

@@ -79,7 +79,7 @@ export const ProtectedRoute = () => {
   const location = useLocation()
   if (isPending) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div data-testid="protected-route-pending" className="flex min-h-screen items-center justify-center">
         <Spinner className="text-ui-fg-interactive animate-spin" />
       </div>
     )
