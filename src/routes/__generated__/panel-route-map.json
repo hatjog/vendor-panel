@@ -1,7 +1,7 @@
 {
   "schema_version": "gp-panel-route-map.v1",
   "generated_by": "panel-route-inventory.spec.ts:deriveScreens(RouteMap)",
-  "source_fingerprint": "sha256:4d4a3d4fee27721e0324828929efc8e1815de3323096eeb71823d926de151390",
+  "source_fingerprint": "sha256:de4a966c880e2ec7949c5126a1f074f9f8b197dd8ac410ae4dccdfa70b63d218",
   "screens": [
     {
       "screen_id": "campaigns.[id].add-promotions",

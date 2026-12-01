@@ -22,6 +22,12 @@
  * regeneruje `panel-screen-set.yaml` z bieżącego routingu. Inwentarz tras
  * regeneruje `python3 _grow/tools/validate_vendor_panel_route_inventory.py --write`.
  *
+ * PRZYPIĘCIE (decyzja PO pkt 50 reguła 12, DW-15-1214): od v1.17.0 zbiór
+ * ekranów ma schemat v2 przypięty do `screen_set_hash` (sha256 kanonicznego
+ * JSON posortowanych rekordów ekranów), a nie do `source_commit`/`panel_commit`.
+ * Walidator liczy ten sam hash z RouteMap uruchomionego teraz. v1.16.0 zostaje
+ * przy schemacie v1 z pinami commitów.
+ *
  * DLACZEGO WŁASNY PARSER YAML: panel nie ma zależności `yaml`/`js-yaml`, a
  * dokładanie jej dla jednego testu poszerzałoby powierzchnię pakietu. Parser
  * obsługuje wyłącznie podzbiór blokowy, który emitują PyYAML `safe_dump`
@@ -64,7 +70,19 @@ const ROUTING_SNAPSHOT_PATH = path.join(
 );
 const LIVE_ROUTING_SNAPSHOT_PATH = process.env.GP_PANEL_INVENTORY_DERIVED_OUTPUT;
 const WRITE_MODE = process.env.GP_PANEL_INVENTORY_WRITE === '1';
-const SCHEMA_VERSION = 'gp-panel-screen-set.v1';
+const HASH_PINNED_SINCE = [1, 17, 0] as const;
+
+export function usesSetHash(release: string): boolean {
+  const parts = release.replace(/^v/, '').split('.').map(Number);
+  for (let i = 0; i < HASH_PINNED_SINCE.length; i += 1) {
+    const part = parts[i] ?? 0;
+    if (part !== HASH_PINNED_SINCE[i]) return part > HASH_PINNED_SINCE[i];
+  }
+  return true;
+}
+
+const HASH_PINNED = usesSetHash(RELEASE);
+const SCHEMA_VERSION = HASH_PINNED ? 'gp-panel-screen-set.v2' : 'gp-panel-screen-set.v1';
 const ROUTER_PROVIDER_PATH = path.join(
   PANEL_ROOT,
   'src/providers/router-provider/router-provider.tsx'
@@ -87,6 +105,36 @@ function routingSnapshotSourceFingerprint(): string {
     hash.update('\0');
   }
   return `sha256:${hash.digest('hex')}`;
+}
+
+// ---------------------------------------------------------------------------
+// Hash zbioru ekranów — ten sam algorytm co `screen_set_hash` walidatora
+// (json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False)).
+// ---------------------------------------------------------------------------
+
+const SCREEN_HASH_FIELDS = [
+  'access',
+  'component_export',
+  'component_module',
+  'layout',
+  'route_pattern',
+  'screen_id',
+  'source'
+] as const;
+
+export function screenSetHash(records: ReadonlyArray<{ [k: string]: unknown }>): string {
+  const canonical = records
+    .map(record => {
+      const out: { [k: string]: unknown } = {};
+      for (const key of SCREEN_HASH_FIELDS) out[key] = record[key] ?? null;
+      return out;
+    })
+    .sort((a, b) => {
+      const left = String(a.screen_id);
+      const right = String(b.screen_id);
+      return left < right ? -1 : left > right ? 1 : 0;
+    });
+  return `sha256:${createHash('sha256').update(JSON.stringify(canonical), 'utf8').digest('hex')}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -608,12 +656,14 @@ describe('AC1: wyliczony zbiór ekranów panelu z realnego RouteMap', () => {
 
   it('artefakt panel-screen-set.yaml jest równy zbiorowi wyliczonemu (parity obu stron nazwana)', () => {
     if (WRITE_MODE) {
+      const pinning: { [k: string]: YamlValue } = HASH_PINNED
+        ? { screen_set_hash: screenSetHash(screens) }
+        : { source_commit: gitHead(SUPER_ROOT), panel_commit: gitHead(PANEL_ROOT) };
       const doc: { [k: string]: YamlValue } = {
         schema_version: SCHEMA_VERSION,
         release: RELEASE,
         story: '5.1',
-        source_commit: gitHead(SUPER_ROOT),
-        panel_commit: gitHead(PANEL_ROOT),
+        ...pinning,
         measured_at: evidenceTimestamp(),
         generator:
           'GP/vendor-panel/src/routes/__tests__/panel-route-inventory.spec.ts (GP_PANEL_INVENTORY_WRITE=1)',
@@ -644,6 +694,15 @@ describe('AC1: wyliczony zbiór ekranów panelu z realnego RouteMap', () => {
     expect(JSON.parse(readFileSync(ROUTING_SNAPSHOT_PATH, 'utf8'))).toEqual(routingSnapshot());
     const doc = readArtifact(SCREEN_SET_PATH);
     expect(doc.schema_version).toBe(SCHEMA_VERSION);
+    if (HASH_PINNED) {
+      expect(doc.screen_set_hash, 'screen_set_hash nie odpowiada bieżącemu RouteMap').toBe(
+        screenSetHash(screens)
+      );
+      expect(
+        ['source_commit', 'panel_commit'].filter(key => key in doc),
+        'schemat v2 nie przypina gitlinków'
+      ).toEqual([]);
+    }
     expect(doc.basename).toEqual({
       source: 'src/providers/router-provider/router-provider.tsx',
       expression: ROUTER_BASENAME_EXPRESSION,
@@ -894,6 +953,51 @@ describe('5.1-C5-NEW-001: measured_at trybu zapisu jest akceptowany przez walida
   it('zapisany artefakt panel-screen-set.yaml ma measured_at w formacie walidatora', () => {
     const doc = readArtifact(SCREEN_SET_PATH);
     expect(String(doc.measured_at)).toMatch(VALIDATOR_TIMESTAMP_RE);
+  });
+});
+
+describe('pkt 50 reguła 12: hash zbioru ekranów (parytet z walidatorem Python)', () => {
+  const vector = [
+    {
+      screen_id: 'vouchers.redeem',
+      route_pattern: '/vouchers/redeem',
+      component_module: 'src/routes/vouchers/redeem/index.ts',
+      component_export: 'default',
+      access: 'protected',
+      layout: 'MainLayout',
+      source: 'route-map'
+    },
+    {
+      screen_id: 'login',
+      route_pattern: '/login',
+      component_module: 'src/routes/login/index.ts',
+      component_export: 'default',
+      access: 'public',
+      layout: 'PublicLayout',
+      source: 'route-map'
+    }
+  ];
+
+  it('wektor wspólny z test_validate_vendor_panel_route_inventory.py', () => {
+    // Ten sam literał asertuje SCREEN_SET_HASH_VECTOR po stronie Python.
+    expect(screenSetHash(vector)).toBe(
+      'sha256:36f853c87777c1548c559ac7234de466571efbde178d9730f299557b533359e3'
+    );
+  });
+
+  it('kolejność ekranów nie zmienia hasha, a zmiana rekordu go zmienia', () => {
+    expect(screenSetHash([...vector].reverse())).toBe(screenSetHash(vector));
+    expect(screenSetHash([{ ...vector[0], access: 'public' }, vector[1]])).not.toBe(
+      screenSetHash(vector)
+    );
+  });
+
+  it('v1.17.0+ używa hasha, v1.16.0 zostaje przy pinach commitów', () => {
+    expect(usesSetHash('v1.17.0')).toBe(true);
+    expect(usesSetHash('v1.18.0')).toBe(true);
+    expect(usesSetHash('v2.0.0')).toBe(true);
+    expect(usesSetHash('v1.16.0')).toBe(false);
+    expect(usesSetHash('v1.9.9')).toBe(false);
   });
 });
 
