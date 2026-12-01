@@ -207,6 +207,9 @@
                 "redeemed_by_own_seller": {
                   "type": "string"
                 },
+                "already_redeemed_by_member": {
+                  "type": "string"
+                },
                 "unknown": {
                   "type": "string"
                 },
@@ -228,6 +231,7 @@
                 "already_redeemed_detail",
                 "already_redeemed_when",
                 "redeemed_by_own_seller",
+                "already_redeemed_by_member",
                 "unknown",
                 "market_context_required",
                 "vendor_not_mapped"
