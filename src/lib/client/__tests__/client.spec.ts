@@ -214,3 +214,41 @@ describe('upload/import — koniec cichego `null` (5.2 AC2)', () => {
     expect(error.responseClass).toBe('backend_failure')
   })
 })
+
+// v1.17.0 Story 10.3 (AC3, DW-15-172): mutant usuwający jedną z siedmiu tras GP
+// daje routerowi Medusy stronę HTML 404. Panel ma zobaczyć 404 (`route_missing`),
+// nie 401, a ciało HTML nie może wywrócić ekranu wyjątkiem parsera.
+const SEVEN_GP_ROUTES = [
+  '/vendor/me',
+  '/vendor/members',
+  '/vendor/notifications',
+  '/vendor/customer-groups',
+  '/vendor/product-collections',
+  '/vendor/sellers/me/onboarding',
+  '/vendor/sellers/me/reviews',
+]
+
+describe('fetchQuery — brak trasy z populacji 10.3 to 404, nie 401 (AC3)', () => {
+  for (const route of SEVEN_GP_ROUTES) {
+    it(`${route}: HTML 404 -> status 404, klasa route_missing, brak SyntaxError`, async () => {
+      fetchMock.mockResolvedValueOnce(htmlResponse(404))
+
+      const error = await capture(fetchQuery(route, { method: 'GET' }))
+
+      expect(error).not.toBeInstanceOf(SyntaxError)
+      expect(error.status).toBe(404)
+      expect(error.status).not.toBe(401)
+      expect(error.responseClass).toBe('route_missing')
+    })
+  }
+
+  it('JSON 200 z trasy GP (market_id) przechodzi bez zmian', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { members: [], count: 0, market_id: 'bonbeauty' }))
+
+    await expect(fetchQuery('/vendor/members', { method: 'GET' })).resolves.toEqual({
+      members: [],
+      count: 0,
+      market_id: 'bonbeauty',
+    })
+  })
+})
