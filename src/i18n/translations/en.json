@@ -71,6 +71,7 @@
         "already_redeemed_when": "This voucher was already redeemed on {{when}}. We will not redeem it twice.",
         "redeemed_by_own_seller": "your salon",
         "unknown": "This voucher cannot be redeemed. Do not perform the service — check the code again or contact support with the voucher code.",
+        "already_redeemed_by_member": "This voucher was already redeemed on {{when}} by {{name}} from your salon. We will not redeem it twice.",
         "market_context_required": "Your salon has no market assigned, so the voucher cannot be redeemed. Do not perform the service — contact support.",
         "vendor_not_mapped": "This seller account is not linked to a GP salon, so the voucher cannot be redeemed. Contact support."
       },

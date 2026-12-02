@@ -71,6 +71,7 @@
         "already_redeemed_when": "Ten voucher został już zrealizowany {{when}}. Nie realizujemy go drugi raz.",
         "redeemed_by_own_seller": "Twój salon",
         "unknown": "Nie można zrealizować tego vouchera. Nie wykonuj zabiegu — sprawdź kod ponownie albo zgłoś to wsparciu, podając kod vouchera.",
+        "already_redeemed_by_member": "Ten voucher został już zrealizowany {{when}} przez osobę z Twojego salonu: {{name}}. Nie realizujemy go drugi raz.",
         "market_context_required": "Twój salon nie ma przypisanego rynku, więc nie można zrealizować vouchera. Nie wykonuj zabiegu — zgłoś to wsparciu.",
         "vendor_not_mapped": "To konto sprzedawcy nie jest powiązane z salonem GP, więc nie można zrealizować vouchera. Zgłoś to wsparciu."
       },

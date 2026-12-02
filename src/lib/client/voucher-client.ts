@@ -49,14 +49,26 @@ function resolvePublishableApiKey(): string {
 export type VoucherRedemptionFact = {
   redeemed_at: string | null
   redeemed_by: string | null
+  /**
+   * v1.17.0 Story 5.5 (AD-66): osoba-aktor realizacji. Nazwa wyświetlana
+   * przychodzi WYŁĄCZNIE dla realizacji własnego salonu (backend rozwiązuje
+   * ją w obrębie sprzedawcy wiersza); w pozostałych przypadkach `null`.
+   */
+  redeemed_by_member?: string | null
 }
 
 function readRedemptionFact(value: unknown): VoucherRedemptionFact | null {
   if (!value || typeof value !== "object") return null
   const v = value as Record<string, unknown>
+  const actor = v.actor as Record<string, unknown> | undefined
   return {
     redeemed_at: typeof v.redeemed_at === "string" ? v.redeemed_at : null,
     redeemed_by: typeof v.redeemed_by === "string" ? v.redeemed_by : null,
+    redeemed_by_member:
+      actor && actor.kind === "member" && typeof actor.display_name === "string" &&
+      actor.display_name.trim()
+        ? actor.display_name.trim()
+        : null,
   }
 }
 

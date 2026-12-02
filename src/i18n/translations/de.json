@@ -2800,6 +2800,7 @@
   "voucher": {
     "redeem": {
       "refused": {
+        "already_redeemed_by_member": "Dieser Gutschein wurde bereits am {{when}} von {{name}} aus Ihrem Salon eingelöst. Wir lösen ihn nicht ein zweites Mal ein.",
         "market_context_required": "Ihrem Salon ist kein Markt zugewiesen, daher kann der Gutschein nicht eingelöst werden. Führen Sie die Leistung nicht durch — wenden Sie sich an den Support.",
         "vendor_not_mapped": "Dieses Verkäuferkonto ist mit keinem GP-Salon verknüpft, daher kann der Gutschein nicht eingelöst werden. Wenden Sie sich an den Support."
       }

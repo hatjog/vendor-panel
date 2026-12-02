@@ -130,6 +130,10 @@ const REDEEMED_DETAIL_FALLBACK =
 const REDEEMED_WHEN_FALLBACK =
   "Ten voucher został już zrealizowany {{when}}. Nie realizujemy go drugi raz."
 const REDEEMED_BY_OWN_SELLER_FALLBACK = "Twój salon"
+// v1.17.0 Story 5.5 (AD-66, FR-15): osoba-aktor z własnego salonu. Bez
+// „stanowiska” (AA-9, §16 D-21) i bez e-maila — sama nazwa wyświetlana.
+const REDEEMED_BY_MEMBER_FALLBACK =
+  "Ten voucher został już zrealizowany {{when}} przez osobę z Twojego salonu: {{name}}. Nie realizujemy go drugi raz."
 
 type LooseT = (key: string, options?: Record<string, unknown>) => unknown
 
@@ -194,6 +198,14 @@ export function buildRefusalSentence(
   }
   if (refusal.reason === "already_redeemed" && redemption?.redeemed_at) {
     const when = formatWhen(redemption.redeemed_at)
+    if (redemption.redeemed_by === "own_seller" && redemption.redeemed_by_member) {
+      return safeTranslate(
+        t,
+        "voucher.redeem.refused.already_redeemed_by_member",
+        REDEEMED_BY_MEMBER_FALLBACK,
+        { when, name: redemption.redeemed_by_member },
+      )
+    }
     if (redemption.redeemed_by === "own_seller") {
       const by = safeTranslate(
         t,
