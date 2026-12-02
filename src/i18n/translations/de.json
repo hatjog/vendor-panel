@@ -2805,5 +2805,21 @@
         "vendor_not_mapped": "Dieses Verkäuferkonto ist mit keinem GP-Salon verknüpft, daher kann der Gutschein nicht eingelöst werden. Wenden Sie sich an den Support."
       }
     }
+  },
+  "responseError": {
+    "routeMissingTitle": "Route nicht verfügbar",
+    "routeMissingMessage": "Das Backend hat keine Route für diese Ansicht (HTTP 404). Das ist keine leere Liste — die Daten konnten nicht abgefragt werden.",
+    "forbiddenTitle": "Zugriff verweigert",
+    "forbiddenMessage": "Das Backend hat diese Anfrage für Ihr Konto oder Ihren Salon abgelehnt. Melden Sie sich erneut an oder bitten Sie den Salon-Inhaber um Zugriff.",
+    "backendFailureTitle": "Backend-Fehler",
+    "backendFailureMessage": "Das Backend ist ausgefallen oder nicht erreichbar. Versuchen Sie es gleich noch einmal; wenn der Fehler bleibt, melden Sie den Status unten.",
+    "badFormatTitle": "Unerwartetes Antwortformat",
+    "badFormatMessage": "Das Backend hat etwas geantwortet, das kein JSON ist — meist zeigt das Panel auf eine falsche Backend-Adresse.",
+    "requestRejectedTitle": "Anfrage abgelehnt",
+    "requestRejectedMessage": "Das Backend hat die Anfrage als ungültig abgelehnt.",
+    "statusLabel": "HTTP-Status: {{status}}",
+    "retryAction": "Erneut versuchen",
+    "reloginAction": "Abmelden und erneut anmelden",
+    "sellerContextReason": "Der Salon-Kontext ist veraltet oder Sie gehören diesem Salon nicht mehr an. Melden Sie sich erneut an."
   }
 }
